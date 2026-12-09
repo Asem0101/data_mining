@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECG Wavelet Compression</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>
+/* Load Plotly: local copy first (static/plotly.min.js), then CDNs as fallback */
+(function () {
+  var u = ["{{ url_for('static', filename='plotly.min.js') }}", "https://cdn.plot.ly/plotly-2.35.2.min.js",
+           "https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js",
+           "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"];
+  function next(i) {
+    if (window.Plotly || i >= u.length) return;
+    var s = document.createElement("script"); s.src = u[i];
+    s.onerror = function () { next(i + 1); };
+    document.head.appendChild(s);
+  }
+  next(0);
+})();
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="pulse" viewBox="0 0 200 40" aria-hidden="true"><polyline points="0,20 40,20 52,20 60,4 70,36 78,20 100,20 112,14 124,20 200,20"/></svg>
+    <div><h1>ECG Compression <em>Lab</em></h1><p>Wavelet transform · the “wavelength” technique in the brief</p></div>
+  </div>
+  <span id="status" class="pill">Waiting for a CSV file</span>
+</header>
+<ol class="flow" aria-label="Pipeline">
+  <li><b>1</b>ECG signal</li><li><b>2</b>Wavelet transform</li><li><b>3</b>Threshold</li><li><b>4</b>Quantize</li><li><b>5</b>Encode (.ecgw)</li><li><b>6</b>Reconstruct</li>
+</ol>
+
+<div class="layout">
+  <aside class="panel">
+    <h2>1 · ECG file</h2>
+    <label id="drop" class="drop"><input id="file" type="file" accept=".csv,.txt" hidden>
+      <b>Drop CSV here</b><span>or click to browse</span><em id="fname"></em></label>
+    <div class="row"><div><label for="column">Signal column</label><select id="column"><option value="">auto</option></select></div>
+    <div><label for="fs">Sampling rate (Hz)</label><input id="fs" type="number" min="1" placeholder="auto / 360"></div></div>
+
+    <h2>2 · Compression settings</h2>
+    <label for="wavelet">Wavelet</label>
+    <select id="wavelet">{% for w in wavelets %}<option {{ 'selected' if w=='db4' }}>{{ w }}</option>{% endfor %}</select>
+    <label for="level">Decomposition level <output id="levelV">6</output></label>
+    <input id="level" type="range" min="1" max="8" value="6">
+    <label for="keep">Retained coefficients <output id="keepV">10 %</output></label>
+    <input id="keep" type="range" min="1" max="50" step="0.5" value="10">
+    <label for="bits">Quantization bits <output id="bitsV">8</output></label>
+    <input id="bits" type="range" min="4" max="16" value="8">
+    <label for="sbits">Original storage format</label>
+    <select id="sbits"><option value="16" selected>16-bit integer</option><option value="32">32-bit float</option><option value="64">64-bit float</option></select>
+    <button id="run" class="btn" disabled>Compress ECG</button>
+    <div id="err" class="err" hidden></div>
+  </aside>
+
+  <main>
+    <section class="kpis" id="kpis"><div class="empty">Upload a real ECG CSV and press <b>Compress ECG</b>. Every number on this page is computed from your data.</div></section>
+    <section class="card" id="dl" hidden><h3>Download</h3>
+      <a id="dlBin" class="btn ghost" href="#">Compressed data (.ecgw)</a>
+      <a id="dlCsv" class="btn ghost" href="#">Reconstructed signal (.csv)</a>
+      <p class="muted" id="sizes"></p></section>
+    <section class="grid2">
+      <div class="card"><h3>Original ECG</h3><div id="p1" class="plot"></div></div>
+      <div class="card"><h3>Reconstructed ECG</h3><div id="p2" class="plot"></div></div>
+    </section>
+    <section class="card"><h3>Before / after comparison</h3><div id="p3" class="plot tall"></div></section>
+    <section class="card"><h3>Reconstruction error</h3><div id="p4" class="plot short"></div></section>
+    <section class="grid2">
+      <div class="card"><h3>Wavelet coefficients (all bands)</h3><div id="p5" class="plot"></div></div>
+      <div class="card"><h3>After thresholding + quantization</h3><div id="p6" class="plot"></div></div>
+    </section>
+    <section class="card" id="ana" hidden><h3>Signal analysis</h3><div class="stats" id="stats"></div></section>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
